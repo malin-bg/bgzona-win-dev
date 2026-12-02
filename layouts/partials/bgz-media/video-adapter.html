@@ -4,13 +4,12 @@
   {{ range where $catalog.items "collection" "videa" }}
     {{ $row := . }}
     {{ with resources.Get (printf "bgz-media/%s" $row.og) }}
-      {{ $posterPath := $row.ogPublicPath | relURL }}
+      {{ $poster := resources.Copy $row.og . }}
+      {{ $posterPath := $poster.RelPermalink }}
       {{ $posterSize := dict "Width" .Width "Height" .Height }}
       {{ if eq $row.ogPublicPath "images/og-default.jpg" }}
+        {{ $posterPath = $row.ogPublicPath | relURL }}
         {{ $posterSize = imageConfig (printf "static/%s" $row.ogPublicPath) }}
-      {{ else }}
-        {{ $poster := resources.Copy $row.ogPublicPath . }}
-        {{ $posterPath = $poster.RelPermalink }}
       {{ end }}
       {{ $description := (resources.Get (printf "bgz-media/%s" $row.txt)).Content }}
       {{ $params := dict "media" true "collection" "videa" "number" $row.number
