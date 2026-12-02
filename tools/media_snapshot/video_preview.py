@@ -9,7 +9,6 @@ import sys
 import time
 from urllib.request import Request, urlopen
 
-from media_support import atomic, data
 from rollback_archive import live_head, need, verify
 
 DEV = "malin-bg/bgzona-win-dev"
@@ -84,6 +83,8 @@ def pins(env, event, helper):
 
 
 def build(workspace, work, helper, pin, env):
+    from media_support import atomic, data
+
     renderer = helper if pin["preview"] else workspace / "video-restore"
     public = workspace / "video-public"
     need(git(renderer,"rev-parse","HEAD") == pin["code"],"VIDEO_RENDERER_PIN")
