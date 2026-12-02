@@ -2,7 +2,7 @@
 <section class="bgz-video-section" aria-labelledby="video-title">
   <header class="page-header"><h1 id="video-title">{{ .Title }}</h1></header>
   {{ if site.Params.media.enabled }}
-    {{ $pager := .Paginate ((.RegularPages.ByParam "number").Reverse) 50 }}
+    {{ $pager := partial "bgz-media/video-paginator.html" . }}
     {{ with $pager.Pages }}
     <div class="bgz-video-grid">
       {{ range . }}
@@ -14,6 +14,7 @@
         </a>
         {{ with .Params.activity }}<span class="media-freshness" data-published-at="{{ .published_at | default 0 }}" data-updated-at="{{ .updated_at | default 0 }}" hidden></span>{{ end }}
         {{ with .Params.usertext }}<p class="bgz-video-description">{{ . }}</p>{{ end }}
+        <div class="media-card-controls">{{ partial "bgz-media/actions.html" (dict "page" . "single" false) }}</div>
       </article>
       {{ end }}
     </div>

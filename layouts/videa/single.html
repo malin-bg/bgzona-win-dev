@@ -11,6 +11,7 @@
     </div>
   </div>
   {{ with .Params.usertext }}<div class="bgz-video-description">{{ . }}</div>{{ end }}
+  <div class="media-page-controls">{{ partial "bgz-media/actions.html" (dict "page" . "single" true) }}</div>
   <ul class="bgz-video-links">
     {{ with .Params.links.odysee }}<li><a href="{{ . }}">Отвори в Odysee</a></li>{{ end }}
     {{ with .Params.links.dtube }}<li><a href="{{ . }}">Отвори в DTube</a></li>{{ end }}

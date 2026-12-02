@@ -19,6 +19,8 @@ WORKFLOW = f"{DEV}/.github/workflows/hugo.yml@refs/heads/main"
 BASE_CODE = "a88bdffbe0196a17eded03f1d58dd016bf0b82e7"
 BASE_DATA = "31a9cdd29dcb1fc6c47c8ebd1f7fa32b01a16e91"
 BASE_CID = "83f543d6c04a55fccbcea7eb6cbb299d0b76f65db9967446df61c7c7eae52fce"
+PREVIOUS_PREVIEW_DATA = "6dce848b337e5a0625a1ea61e13174b1237ad0b9"
+PREVIOUS_PREVIEW_CID = "546204d4fbcd0b679907f5256b61c764d57f2c37891985b1566e9553c2a88a44"
 DATA_ROOT = "05cfdeb41ca116dc07614906fbbdee9b3a597745"
 PREVIEW_REF = "refs/heads/dev-video-acceptance"
 CODE_REF = "refs/heads/dev-video-preview-code"
@@ -127,7 +129,10 @@ def main():
     work = Path(env["RUNNER_TEMP"]).resolve()/"video-dev"
     helper = workspace/"video-control"
     pin = pins(env,json.loads(Path(env["GITHUB_EVENT_PATH"]).read_bytes()),helper)
-    need(live_version()==pin["before"],"VIDEO_LIVE_BEFORE_CHANGED")
+    current = live_version()
+    same_preview = pin["preview"] and current == version(pin["data"],pin["cid"],True)
+    previous_preview = current == version(PREVIOUS_PREVIEW_DATA,PREVIOUS_PREVIEW_CID,True)
+    need(current==pin["before"] or same_preview or previous_preview,"VIDEO_LIVE_BEFORE_CHANGED")
     if args.phase == "build":
         build(workspace,work,helper,pin,env)
     else:

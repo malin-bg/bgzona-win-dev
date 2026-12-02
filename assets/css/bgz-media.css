@@ -171,7 +171,12 @@ main.main:has(> .bgz-media-page) { max-width: 1200px; }
   pointer-events: none;
 }
 
-main.main:has(> .bgz-video-section) { max-width: 1440px; }
+body.list main.main:has(> .bgz-video-section) {
+  display: block !important;
+  width: 100%;
+  max-width: 1440px;
+  padding-inline: clamp(12px, 2vw, 32px);
+}
 main.main:has(> .bgz-video-page) { max-width: 1040px; }
 .bgz-video-grid {
   display: grid;
@@ -180,6 +185,8 @@ main.main:has(> .bgz-video-page) { max-width: 1040px; }
 }
 .bgz-video-card {
   position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   padding: 14px;
   border: 1px solid var(--border);
@@ -187,6 +194,8 @@ main.main:has(> .bgz-video-page) { max-width: 1040px; }
 }
 .bgz-video-card-link { display: block; }
 .bgz-video-card h2 { font-size: 1.15rem; margin-block: 10px 0; overflow-wrap: anywhere; }
+.bgz-video-section .media-actions-no-original,
+.bgz-video-page .media-actions-no-original { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bgz-video-card img, .bgz-video-player > img {
   display: block;
   width: 100%;
