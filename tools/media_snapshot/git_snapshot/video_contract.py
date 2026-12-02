@@ -87,6 +87,9 @@ def plain(value, limit):
 def og_path(key, og):
     return f"/videa/og/{key}-{og['sha256'][:12]}{og['ext']}"
 
+DEFAULT_OG_PATH = "images/og-default.jpg"
+LEGACY_FALLBACK_SHA256 = "81df81efafcaab77f716a62b9c8500099fdedd4472ea5d33d0f80e4ebdcaa8bb"
+
 
 def image_name(path, ids):
     match = re.fullmatch(r"videa/og/(bgzona-v-[0-9]{5})-[a-f0-9]{12}\.(?:jpg|png)", path)
@@ -110,7 +113,8 @@ def validate_item(key, item, need):
     for provider, link in links.items():
         need(public_link(link) == (provider, link), "PUBLIC_VIDEO_LINKS")
     og = item["og"]
-    need(type(og) is dict and set(og) == {"sha256", "ext", "blob", "public_path"}
+    need(type(og) is dict and set(og) - {"fallback"} == {"sha256", "ext", "blob", "public_path"}
+         and type(og.get("fallback", False)) is bool
          and og["ext"] in (".jpg", ".png") and re.fullmatch("[a-f0-9]{64}", og["sha256"])
          and og["public_path"] == og_path(key, og)
          and og["blob"] == "objects/" + og["sha256"] + og["ext"], "PUBLIC_VIDEO_OG")
@@ -127,11 +131,14 @@ def catalog_row(item):
 
 def build_row(row, item, current, need):
     need(row == catalog_row(item) and item["state"] == "published", "VIDEO_CATALOG_REGISTRY")
-    path = item["og"]["public_path"][1:]
-    need(current.get(path) == item["og"]["sha256"], "VIDEO_OG_BINDING")
+    og = item["og"]
+    path = og["public_path"][1:]
+    need(current.get(path) == og["sha256"], "VIDEO_OG_BINDING")
+    is_fallback = og.get("fallback", og["sha256"] == LEGACY_FALLBACK_SHA256)
     result = dict(collection="videa", stem=item["id"], number=item["number"],
                   revision=row["revision"], title=row["title"], links=row["links"],
-                  frames=embed_links(row["links"]), og=path, ogPublicPath=path,
+                  frames=embed_links(row["links"]), og=path,
+                  ogPublicPath=DEFAULT_OG_PATH if is_fallback else path,
                   txt=f"txt/{item['id']}.txt", slideshow=False)
     if "activity" in item:
         result["activity"] = item["activity"]

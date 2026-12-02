@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 import subprocess,tempfile
 from html_probe import Doc,inspect_image,local
 from media_support import fhash,atomic,data
+from git_snapshot.video_contract import DEFAULT_OG_PATH
 BASE="https://dev.bgzona.win/"
 
 class Gallery(Doc):
@@ -238,7 +239,10 @@ def description_matches(page, media_id, expected):
 
 def validate(buildroot,baseline_output,report):
  manifest=json.loads((buildroot/'validated-manifest.json').read_bytes())
- states=json.loads((buildroot/'build-receipt.json').read_bytes())['states']
+ receipt=json.loads((buildroot/'build-receipt.json').read_bytes())
+ states=receipt['states']
+ command=receipt['command']
+ site=Path(command[command.index('--source')+1])
  out=buildroot/'public';rows=manifest['items'];result=[];pages={}
  def ck(label,ok,detail=None):result.append({'test':label,'status':'PASS' if ok else 'FAIL','detail':detail})
  current_ok,current_detail=current_only_public(out,manifest,states)
@@ -259,9 +263,10 @@ def validate(buildroot,baseline_output,report):
   if col=='videa':
    ogs=d.select('meta',property='og:image')
    og=ogs[0]['content'] if len(ogs)==1 else ''
+   poster_source=site/'static'/DEFAULT_OG_PATH if r['ogPublicPath']==DEFAULT_OG_PATH else buildroot/'media'/r['og']
    ck('video-local-OG:'+key,og==BASE+r['ogPublicPath']
       and (out/r['ogPublicPath']).is_file()
-      and fhash(out/r['ogPublicPath'])==fhash(buildroot/'media'/r['og']))
+      and fhash(out/r['ogPublicPath'])==fhash(poster_source))
    anchors={a.get('href') for a in d.select('a')}
    ck('video-links:'+key,set(r['links'].values())<=anchors)
    buttons={a['data-video-embed'] for a in d.select('button') if 'data-video-embed' in a}

@@ -174,7 +174,7 @@ main.main:has(> .bgz-media-page) { max-width: 1200px; }
 body.list main.main:has(> .bgz-video-section) {
   display: block !important;
   width: 100%;
-  max-width: 1440px;
+  max-width: none;
   padding-inline: clamp(12px, 2vw, 32px);
 }
 main.main:has(> .bgz-video-page) { max-width: 1040px; }

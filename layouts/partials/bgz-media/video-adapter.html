@@ -4,12 +4,19 @@
   {{ range where $catalog.items "collection" "videa" }}
     {{ $row := . }}
     {{ with resources.Get (printf "bgz-media/%s" $row.og) }}
-      {{ $poster := resources.Copy $row.ogPublicPath . }}
+      {{ $posterPath := $row.ogPublicPath | relURL }}
+      {{ $posterSize := dict "Width" .Width "Height" .Height }}
+      {{ if eq $row.ogPublicPath "images/og-default.jpg" }}
+        {{ $posterSize = imageConfig (printf "static/%s" $row.ogPublicPath) }}
+      {{ else }}
+        {{ $poster := resources.Copy $row.ogPublicPath . }}
+        {{ $posterPath = $poster.RelPermalink }}
+      {{ end }}
       {{ $description := (resources.Get (printf "bgz-media/%s" $row.txt)).Content }}
       {{ $params := dict "media" true "collection" "videa" "number" $row.number
           "stem" $row.stem "revision" $row.revision "links" $row.links "frames" $row.frames
-          "usertext" $description "poster" $poster.RelPermalink "poster_width" $poster.Width
-          "poster_height" $poster.Height "cover" (dict "image" $poster.Permalink "hidden" true) }}
+          "usertext" $description "poster" $posterPath "poster_width" $posterSize.Width
+          "poster_height" $posterSize.Height "cover" (dict "image" ($posterPath | absURL) "hidden" true) }}
       {{ with $row.activity }}{{ $params = merge $params (dict "activity" .) }}{{ end }}
       {{ $ctx.AddPage (dict "path" (printf "v-%05d" (int $row.number)) "kind" "page"
           "type" "videa" "layout" "single" "title" $row.title "description" $description "params" $params) }}
