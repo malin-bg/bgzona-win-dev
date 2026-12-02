@@ -140,7 +140,7 @@
 
   // Copy and lightbox are independent of the optional collage slideshow fetch.
   const config = window.mediaConfig;
-  if (!config || document.querySelector('[data-media-collection="poslaniya"]')) return;
+  if (!config || document.querySelector('[data-media-collection="poslaniya"], .bgz-video-section, .bgz-video-page')) return;
   const mode = new URLSearchParams(location.search).get('slideshow');
   const src = mode === 'missing' ? '/media/missing.json' : mode === 'broken' ? '/media/broken.json' : config.slideshowURL;
   let slides = [], idleTimer = null, slideTimer = null, index = 0;

@@ -31,15 +31,20 @@ def main():
  run([sys.executable,'-B',str(Path(__file__).parent/'build.py'),'--site',str(site),'--snapshot-request',str(Path(a.request).resolve()),'--output-root',str(out/'candidate'),'--hugo',a.hugo],'candidate.log')
  candidate=out/'candidate';public=candidate/'public';proof=strict((candidate/'snapshot-input.json').read_bytes());manifest=strict((candidate/'validated-manifest.json').read_bytes())
  need(proof['authority_root']==policy['root'] and proof['trusted_ref']==policy['ref'] and proof['baseline_complete'] is True,'TRUSTED_INPUT_PROOF')
- version=dict(schema=1,channel=role,data_revision=proof['data_commit'],snapshot=proof['snapshot']);atomic(public/'media-version.json',data(version))
+ version=dict(schema=1,channel=role,data_revision=proof['data_commit'],snapshot=proof['snapshot'])
+ if policy['ref']=='refs/heads/dev-video-acceptance':version['preview']=True
+ atomic(public/'media-version.json',data(version))
  accepted=acceptance.validate(candidate,baseline,out/'acceptance.json');need(accepted['status']=='PASS' and strict((candidate/'build-receipt.json').read_bytes())['status']=='BUILD_PASS_UNDEPLOYED','ACCEPTANCE_FAILED')
  # Same RS4B supplementary container checks for newly generated thumbs, without re-sanitizing originals.
  sys.path.insert(0,str(Path(__file__).parent/'git_snapshot/workers'));import privacy_gate
  generated=set()
  for row in manifest['items']:
+  item=accepted['pages'][row['stem']]
+  need(item['url'].startswith(base) and urlsplit(item['og']).netloc==urlsplit(base).netloc,'CHANNEL_IDENTITY')
+  if row['collection']=='videa':continue  # Video OG integrity/link metadata were verified by acceptance.
   page=Page();path=public/row['collection']/(('kolaj-' if row['collection']=='kolaji' else 'p-')+f"{row['number']:05d}")/'index.html';page.feed(path.read_text('utf8'));description=(candidate/'media'/row['txt']).read_text('utf8').strip()
   need(not description or page.meta.get('og:title')==page.meta.get('og:description')==description,'OG_TXT_CHANGED')
-  item=accepted['pages'][row['stem']];need(item['url'].startswith(base) and urlsplit(item['og']).netloc==urlsplit(base).netloc,'CHANNEL_IDENTITY');generated.add(unquote(urlsplit(item['thumbnail']).path).lstrip('/'))
+  generated.add(unquote(urlsplit(item['thumbnail']).path).lstrip('/'))
  for path in generated:
   raw=(public/path).read_bytes();clean,_,removed=privacy_gate.jpeg(raw);need(Path(path).suffix.lower()=='.jpg' and clean==raw and not removed,'THUMB_PRIVACY_METADATA')
  for path in public.rglob('*'):

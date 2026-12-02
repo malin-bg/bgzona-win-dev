@@ -1,5 +1,5 @@
 {{- $url := .Permalink -}}
-{{- if and site.Params.media.enabled .IsSection (in (slice "kolaji" "poslaniya") .Section) -}}
+{{- if and site.Params.media.enabled .IsSection (in (slice "kolaji" "poslaniya" "videa") .Section) -}}
   {{- $pager := .Paginate ((.RegularPages.ByParam "number").Reverse) 50 -}}
   {{- $url = $pager.URL | absURL -}}
 {{- end -}}
