@@ -405,7 +405,7 @@
           "name": "Checkout the exact DEV preview code",
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
-            "ref": "0bf97135cee6ff8e7e22c6d5f6caaf17937f4372",
+            "ref": "3d76dcb7bc4f4953ddc5a4d6c674054c85dce5ec",
             "path": "video-control",
             "submodules": "recursive",
             "persist-credentials": false
@@ -447,7 +447,7 @@
           "name": "Verify code, data and build the isolated DEV site",
           "id": "video_build",
           "env": {
-            "VIDEO_CODE_SHA": "0bf97135cee6ff8e7e22c6d5f6caaf17937f4372",
+            "VIDEO_CODE_SHA": "3d76dcb7bc4f4953ddc5a4d6c674054c85dce5ec",
             "VIDEO_DATA_SHA": "6dce848b337e5a0625a1ea61e13174b1237ad0b9",
             "VIDEO_CID": "546204d4fbcd0b679907f5256b61c764d57f2c37891985b1566e9553c2a88a44",
             "VIDEO_WORKFLOW_SHA": "${{ github.workflow_sha }}",
@@ -487,7 +487,7 @@
           "name": "Checkout the exact DEV preview code",
           "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
           "with": {
-            "ref": "0bf97135cee6ff8e7e22c6d5f6caaf17937f4372",
+            "ref": "3d76dcb7bc4f4953ddc5a4d6c674054c85dce5ec",
             "path": "video-control",
             "submodules": "recursive",
             "persist-credentials": false
@@ -505,7 +505,7 @@
         {
           "name": "Recheck the pin, current DEV and exact same-run artifact",
           "env": {
-            "VIDEO_CODE_SHA": "0bf97135cee6ff8e7e22c6d5f6caaf17937f4372",
+            "VIDEO_CODE_SHA": "3d76dcb7bc4f4953ddc5a4d6c674054c85dce5ec",
             "VIDEO_DATA_SHA": "6dce848b337e5a0625a1ea61e13174b1237ad0b9",
             "VIDEO_CID": "546204d4fbcd0b679907f5256b61c764d57f2c37891985b1566e9553c2a88a44",
             "VIDEO_WORKFLOW_SHA": "${{ github.workflow_sha }}",
