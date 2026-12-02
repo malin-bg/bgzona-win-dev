@@ -388,6 +388,142 @@
           }
         }
       ]
+    },
+    "manual-video-build": {
+      "name": "Build and seal the manual video DEV input",
+      "if": "github.repository_id == '1149689018' && github.repository == 'malin-bg/bgzona-win-dev' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor_id == '252877943' && github.run_attempt == 1 && ((inputs.input_trust == 'rs4n-video-dev-pages' && inputs.accepted_cid == '546204d4fbcd0b679907f5256b61c764d57f2c37891985b1566e9553c2a88a44') || (inputs.input_trust == 'rs4n-video-dev-restore' && inputs.accepted_cid == '83f543d6c04a55fccbcea7eb6cbb299d0b76f65db9967446df61c7c7eae52fce'))",
+      "runs-on": "ubuntu-24.04",
+      "permissions": {
+        "contents": "read"
+      },
+      "outputs": {
+        "artifact": "${{ steps.video_artifact.outputs.artifact_id }}",
+        "seal": "${{ steps.video_build.outputs.seal }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout the exact DEV preview code",
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "ref": "0bf97135cee6ff8e7e22c6d5f6caaf17937f4372",
+            "path": "video-control",
+            "submodules": "recursive",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout the exact previous DEV renderer for restore",
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "if": "inputs.input_trust == 'rs4n-video-dev-restore'",
+          "with": {
+            "ref": "a88bdffbe0196a17eded03f1d58dd016bf0b82e7",
+            "path": "video-restore",
+            "submodules": "recursive",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Checkout the fixed snapshot ref",
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "repository": "malin-bg/bgzona-github-lab",
+            "path": "video-public",
+            "fetch-depth": 0,
+            "ref": "${{ inputs.input_trust == 'rs4n-video-dev-pages' && 'dev-video-acceptance' || 'publisher-data' }}",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Pinned isolated Pillow runtime",
+          "shell": "bash",
+          "run": "set -euo pipefail\nwheel=\"$RUNNER_TEMP/h1-pillow.whl\"\ncurl --disable --silent --fail --proto '=https' --max-time 30 'https://files.pythonhosted.org/packages/e6/99/fdf65cc539e266ab93546c261bdf98411fe165c6e4e13f9dbf597097192b/pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl' -o \"$wheel\"\nprintf '%s  %s\\n' '42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca' \"$wheel\" | sha256sum --check --status\nmv \"$wheel\" \"$RUNNER_TEMP/pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl\"\n/usr/bin/python3 -I -B -c 'import platform,sys; assert sys.version_info[:2]==(3,12) and platform.machine()==\"x86_64\"'\n/usr/bin/python3 -I -B -m pip --isolated install --quiet --no-index --no-deps --no-cache-dir --no-compile --target \"$RUNNER_TEMP/h1-pillow\" \"$RUNNER_TEMP/pillow-13.0.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl\"\n"
+        },
+        {
+          "name": "Verified Hugo extended 0.155.2",
+          "shell": "bash",
+          "run": "set -euo pipefail\nmkdir \"$RUNNER_TEMP/bgz-hugo\"\ncurl --fail --location --silent --show-error --output \"$RUNNER_TEMP/hugo.tar.gz\" https://github.com/gohugoio/hugo/releases/download/v0.155.2/hugo_extended_0.155.2_linux-amd64.tar.gz\nprintf '%s  %s\\n' '2bf76c75610e75fa5d15fd3dd0e1377c16ce4fa7202713283c744a19323ff419' \"$RUNNER_TEMP/hugo.tar.gz\" | sha256sum --check --strict\ntar -xzf \"$RUNNER_TEMP/hugo.tar.gz\" -C \"$RUNNER_TEMP/bgz-hugo\" hugo\n\"$RUNNER_TEMP/bgz-hugo/hugo\" version"
+        },
+        {
+          "name": "Verify code, data and build the isolated DEV site",
+          "id": "video_build",
+          "env": {
+            "VIDEO_CODE_SHA": "0bf97135cee6ff8e7e22c6d5f6caaf17937f4372",
+            "VIDEO_DATA_SHA": "6dce848b337e5a0625a1ea61e13174b1237ad0b9",
+            "VIDEO_CID": "546204d4fbcd0b679907f5256b61c764d57f2c37891985b1566e9553c2a88a44",
+            "VIDEO_WORKFLOW_SHA": "${{ github.workflow_sha }}",
+            "PYTHONPATH": "${{ runner.temp }}/h1-pillow",
+            "GIT_ALLOW_PROTOCOL": "file:https"
+          },
+          "run": "set -euo pipefail\n[[ \"$(git -C video-control rev-parse HEAD)\" == \"$VIDEO_CODE_SHA\" ]]\n/usr/bin/python3 -B video-control/tools/media_snapshot/video_preview.py build\n"
+        },
+        {
+          "name": "Upload only the sealed DEV preview or restore output",
+          "id": "video_artifact",
+          "uses": "actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa",
+          "with": {
+            "name": "manual-video-dev-pages",
+            "path": "${{ runner.temp }}/video-dev/candidate/public",
+            "retention-days": 7
+          }
+        }
+      ]
+    },
+    "manual-video-pages": {
+      "name": "Publish the manually verified DEV Pages artifact",
+      "if": "github.repository_id == '1149689018' && github.repository == 'malin-bg/bgzona-win-dev' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor_id == '252877943' && github.run_attempt == 1 && ((inputs.input_trust == 'rs4n-video-dev-pages' && inputs.accepted_cid == '546204d4fbcd0b679907f5256b61c764d57f2c37891985b1566e9553c2a88a44') || (inputs.input_trust == 'rs4n-video-dev-restore' && inputs.accepted_cid == '83f543d6c04a55fccbcea7eb6cbb299d0b76f65db9967446df61c7c7eae52fce')) && needs.manual-video-build.result == 'success' && needs.manual-video-build.outputs.artifact != ''",
+      "needs": "manual-video-build",
+      "runs-on": "ubuntu-24.04",
+      "permissions": {
+        "contents": "read",
+        "pages": "write",
+        "id-token": "write"
+      },
+      "environment": {
+        "name": "github-pages",
+        "url": "${{ steps.deployment.outputs.page_url }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout the exact DEV preview code",
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "ref": "0bf97135cee6ff8e7e22c6d5f6caaf17937f4372",
+            "path": "video-control",
+            "submodules": "recursive",
+            "persist-credentials": false
+          }
+        },
+        {
+          "name": "Download the exact same-run Pages artifact by ID",
+          "uses": "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "with": {
+            "artifact-ids": "${{ needs.manual-video-build.outputs.artifact }}",
+            "path": "${{ runner.temp }}/video-download",
+            "merge-multiple": true
+          }
+        },
+        {
+          "name": "Recheck the pin, current DEV and exact same-run artifact",
+          "env": {
+            "VIDEO_CODE_SHA": "0bf97135cee6ff8e7e22c6d5f6caaf17937f4372",
+            "VIDEO_DATA_SHA": "6dce848b337e5a0625a1ea61e13174b1237ad0b9",
+            "VIDEO_CID": "546204d4fbcd0b679907f5256b61c764d57f2c37891985b1566e9553c2a88a44",
+            "VIDEO_WORKFLOW_SHA": "${{ github.workflow_sha }}",
+            "VIDEO_ARTIFACT_ID": "${{ needs.manual-video-build.outputs.artifact }}",
+            "VIDEO_SITE_SEAL": "${{ needs.manual-video-build.outputs.seal }}",
+            "GIT_ALLOW_PROTOCOL": "https"
+          },
+          "run": "set -euo pipefail\n[[ \"$(git -C video-control rev-parse HEAD)\" == \"$VIDEO_CODE_SHA\" ]]\n/usr/bin/python3 -B video-control/tools/media_snapshot/video_preview.py verify\n"
+        },
+        {
+          "name": "Deploy only the verified manual artifact to DEV",
+          "id": "deployment",
+          "uses": "actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e",
+          "with": {
+            "artifact_name": "manual-video-dev-pages"
+          }
+        }
+      ]
     }
   },
   "run-name": "DEV ${{ startsWith(inputs.input_trust, 'rs4n-real:') && 'automatic real publication' || inputs.accepted_cid || github.sha }}"
