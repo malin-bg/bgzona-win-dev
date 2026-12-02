@@ -6,7 +6,7 @@ seal='1f9030617a351123d577f0db8009f5b6dadd79aac625839d7c96ea5e1a0934ba'
 def need(ok, code):
     if not ok:
         raise ValueError(code)
-def verify(path, expected_root, expected_sid, expected_seal, count=428):
+def verify(path, expected_root, expected_sid, expected_seal, count=428, *, expected_version=None):
     rows, seen, version = [], set(), None
     with tarfile.open(path, 'r:') as archive:
         for member in archive:
@@ -28,7 +28,9 @@ def verify(path, expected_root, expected_sid, expected_seal, count=428):
                 else:
                     digest = hashlib.file_digest(stream, 'sha256').hexdigest()
             rows.append({'path':name,'bytes':member.size,'sha256':digest})
-    need(version == {'schema':1,'channel':'dev','data_revision':expected_root,'snapshot':expected_sid}, 'PAGES_VERSION')
+    if expected_version is None:
+        expected_version = {'schema':1,'channel':'dev','data_revision':expected_root,'snapshot':expected_sid}
+    need(version == expected_version, 'PAGES_VERSION')
     data = json.dumps({'version':1,'algorithm':'sha256','files':sorted(rows,key=lambda x:x['path'])},ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
     need((count is None or len(rows) == count) and hashlib.sha256(data).hexdigest() == expected_seal, 'PAGES_SEAL')
 def live_head(url, ref, expected):
